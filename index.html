@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Microbe Flow - Bioremediation Platform</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+
+    <header>
+        <div class="brand-logo">MICROBE FLOW</div>
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <span id="role-badge" class="role-badge">Student</span>
+            <button class="btn-change-role" onclick="logout()">Logout</button>
+        </div>
+    </header>
+
+    <nav id="main-nav">
+        <button class="nav-tab active" onclick="switchTab('simulation', this)">1. Simulation Chamber</button>
+        <button class="nav-tab" onclick="switchTab('compare', this)">2. Compare Bacteria</button>
+        <button class="nav-tab" onclick="switchTab('knowledge', this)">3. Knowledge Base & Custom Strain</button>
+        <button class="nav-tab" onclick="switchTab('about', this)">4. About Platform</button>
+    </nav>
+
+    <div class="container">
+
+        <!-- TAB 1: SIMULATION -->
+        <div id="tab-simulation">
+
+            <!-- STUDENT INTERFACE -->
+            <div id="interface-student" class="grid-sim hidden">
+                <div class="card">
+                    <div class="card-header">🌱 Student Environment Inputs</div>
+                    <div class="form-group">
+                        <label>Contaminant Heavy Metal</label>
+                        <select id="s-metal" onchange="runSimulation()">
+                            <option value="Lead">Lead (Pb) - Industrial Effluent</option>
+                            <option value="Cadmium">Cadmium (Cd) - Battery Discharge</option>
+                            <option value="Mercury">Mercury (Hg) - Mining Waste</option>
+                            <option value="Chromium">Chromium (Cr) - Tannery & Paint Waste</option>
+                            <option value="Arsenic">Arsenic (As) - Agricultural Runoff</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Metal Concentration (ppm) <span id="s-conc-val" class="val-tag">80 ppm</span></label>
+                        <input type="range" id="s-conc" min="10" max="250" value="80" oninput="runSimulation()">
+                    </div>
+                    <div class="form-group">
+                        <label>Water pH Level <span id="s-ph-val" class="val-tag">7.0</span></label>
+                        <input type="range" id="s-ph" min="2" max="11" step="0.1" value="7.0" oninput="runSimulation()">
+                    </div>
+                    <div class="form-group">
+                        <label>Target Bacterial Strain</label>
+                        <select id="s-strain" class="strain-select" onchange="runSimulation()"></select>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">👁️ Bioreactor Chamber (Visual Window)</div>
+                    <div class="reactor-view-container">
+                        <div id="s-reactor-status" class="reactor-overlay-status">Status: Active Biosorption</div>
+                        <canvas id="student-reactor-canvas" class="reactor-canvas"></canvas>
+                    </div>
+                    <p style="font-size: 0.78rem; color: var(--text-muted); margin-top: 10px; text-align: center;">
+                        <em>Visual Explanation:</em> Dark specks represent heavy metals. Green dots represent active bacteria clearing toxicity. Clear blue water indicates successful purification.
+                    </p>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">📚 Educational Analysis</div>
+                    <div id="student-rec-box" class="alert alert-info">
+                        <strong>Microbial Guidance:</strong> Loading analysis...
+                    </div>
+                    <div class="metric-row">
+                        <div class="metric-label"><span>Water Purification Efficiency</span><span id="s-eff-text">0%</span></div>
+                        <div class="bar-bg"><div id="s-eff-bar" class="bar-fill"></div></div>
+                    </div>
+                    <div style="margin-top: 18px; border-top: 1px solid var(--border-color); padding-top: 12px;">
+                        <h4 style="color: var(--accent-student); margin-bottom: 6px; font-size: 0.95rem;">💡 Key Biological Principles:</h4>
+                        <div id="student-concept-text" style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;"></div>
+                    </div>
+                    <button class="btn-action btn-pdf" onclick="exportPDFReport()">📄 Export PDF Report</button>
+                </div>
+            </div>
+
+            <!-- RESEARCHER INTERFACE -->
+            <div id="interface-researcher" class="grid-sim hidden">
+                <div class="card">
+                    <div class="card-header">🔬 Laboratory Control Suite</div>
+                    <div class="form-group">
+                        <label>Contaminant Heavy Metal</label>
+                        <select id="r-metal" onchange="runSimulation()">
+                            <option value="Lead">Lead (Pb)</option>
+                            <option value="Cadmium">Cadmium (Cd)</option>
+                            <option value="Mercury">Mercury (Hg)</option>
+                            <option value="Chromium">Chromium (Cr)</option>
+                            <option value="Arsenic">Arsenic (As)</option>
+                        </select>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <div class="form-group" style="flex:1;">
+                            <label>Conc (ppm) <span id="r-conc-val" class="val-tag">85</span></label>
+                            <input type="range" id="r-conc" min="10" max="300" value="85" oninput="runSimulation()">
+                        </div>
+                        <div class="form-group" style="flex:1;">
+                            <label>pH <span id="r-ph-val" class="val-tag">5.5</span></label>
+                            <input type="range" id="r-ph" min="2" max="11" step="0.1" value="5.5" oninput="runSimulation()">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Hydraulic Water Pressure (Bar) <span id="r-press-val" class="val-tag">2.5 Bar</span></label>
+                        <input type="range" id="r-press" min="1.0" max="10.0" step="0.5" value="2.5" oninput="runSimulation()">
+                    </div>
+                    <div class="form-group">
+                        <label>Microbial Culture Selection</label>
+                        <select id="r-strain" class="strain-select" onchange="runSimulation()"></select>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">👁️ Bioreactor Micro-Viewport</div>
+                    <div class="reactor-view-container">
+                        <div id="r-reactor-status" class="reactor-overlay-status">Status: Normal Operation</div>
+                        <canvas id="researcher-reactor-canvas" class="reactor-canvas"></canvas>
+                    </div>
+                    <div id="r-alert-box" style="margin-top: 12px;"></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">📈 Time-Series Analytics</div>
+                    <div class="metric-row">
+                        <div class="metric-label"><span>Overall Suitability Score</span><span id="r-score-text">0%</span></div>
+                        <div class="bar-bg"><div id="r-score-bar" class="bar-fill"></div></div>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Interval</th>
+                                <th>Efficiency</th>
+                                <th>Remaining Metal</th>
+                                <th>State</th>
+                            </tr>
+                        </thead>
+                        <tbody id="r-timeseries-body"></tbody>
+                    </table>
+                    <button class="btn-action btn-pdf" onclick="exportPDFReport()">📄 Export PDF Report</button>
+                </div>
+            </div>
+
+            <!-- ADMIN INTERFACE -->
+            <div id="interface-admin" class="grid-sim hidden">
+                <div class="card">
+                    <div class="card-header">🏭 Industrial Bioreactor Station Alpha</div>
+                    <div class="reactor-view-container">
+                        <div class="reactor-overlay-status" style="color: #34d399;">Station 01: Lead Purification</div>
+                        <canvas id="admin-reactor-canvas" class="reactor-canvas"></canvas>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">⚙️ Plant Station Status</div>
+                    <div style="display: flex; flex-direction: column; gap: 12px;">
+                        <div style="background: rgba(15, 23, 42, 0.6); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
+                            <div style="display: flex; justify-content: space-between;">
+                                <strong>Bioreactor Alpha (Lead Removal)</strong>
+                                <span class="status-pill online">ONLINE</span>
+                            </div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">Culture: C. metallidurans | Flow Rate: 12.4 L/min</div>
+                        </div>
+
+                        <div style="background: rgba(15, 23, 42, 0.6); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
+                            <div style="display: flex; justify-content: space-between;">
+                                <strong>Bioreactor Beta (Chromium Flush)</strong>
+                                <span class="status-pill warning">PRESSURE ALERT</span>
+                            </div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">Culture: P. putida | Pressure: 6.2 Bar</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LIVE AUTOMATIC PERSONNEL BOARD -->
+                <div class="card">
+                    <div class="card-header">
+                        <span>👥 Active Facility Personnel</span>
+                        <span style="font-size: 0.75rem; color: #34d399; font-weight: 600;">● Live Real-Time Feed</span>
+                    </div>
+
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Employee / Role</th>
+                                <th>Live Process</th>
+                                <th>Status</th>
+                                <th style="text-align: center;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-personnel-tbody">
+                            <!-- Populated automatically and refreshed live by app.js -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- TAB 2: COMPARE BACTERIA -->
+        <div id="tab-compare" class="hidden">
+            <div class="card">
+                <div class="card-header">📊 Side-by-Side Bacterial Strain Comparison</div>
+                <p style="color: var(--text-muted); margin-bottom: 15px; font-size: 0.88rem;">Compare performance metrics between any species in the live SQLite database.</p>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div style="background: rgba(15,23,42,0.6); padding: 18px; border-radius: 10px; border: 1px solid var(--border-color);">
+                        <h3 style="color: var(--accent-researcher); margin-bottom: 12px;">Strain A</h3>
+                        <select id="cmp-strain1" class="strain-select" onchange="renderComparison()"></select>
+                        <div id="cmp-body1" style="margin-top: 15px; font-size: 0.88rem; line-height: 1.6;"></div>
+                    </div>
+                    <div style="background: rgba(15,23,42,0.6); padding: 18px; border-radius: 10px; border: 1px solid var(--border-color);">
+                        <h3 style="color: var(--accent-pink); margin-bottom: 12px;">Strain B</h3>
+                        <select id="cmp-strain2" class="strain-select" onchange="renderComparison()"></select>
+                        <div id="cmp-body2" style="margin-top: 15px; font-size: 0.88rem; line-height: 1.6;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: KNOWLEDGE BASE & CUSTOM STRAIN -->
+        <div id="tab-knowledge" class="hidden">
+            <div class="card" style="margin-bottom: 25px; border-color: var(--accent-student);">
+                <div class="card-header" style="color: var(--accent-student);">
+                    <span>➕ Custom Bacteria Creator (Live SQLite Integration)</span>
+                </div>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 15px;">
+                    Input biological parameters to insert a record directly into your SQLite strains table.
+                </p>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                    <div class="form-group">
+                        <label>Strain Name</label>
+                        <input type="text" id="c-name" placeholder="e.g. Pseudomonas putida Strain-X">
+                    </div>
+                    <div class="form-group">
+                        <label>Min Optimal pH</label>
+                        <input type="number" id="c-ph-min" step="0.1" value="6.0" min="1" max="14">
+                    </div>
+                    <div class="form-group">
+                        <label>Max Optimal pH</label>
+                        <input type="number" id="c-ph-max" step="0.1" value="8.0" min="1" max="14">
+                    </div>
+                    <div class="form-group">
+                        <label>Pressure Threshold (Bar)</label>
+                        <input type="number" id="c-press" step="0.5" value="5.0" min="1" max="15">
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 10px;">
+                    <div class="form-group">
+                        <label>Target Metals (Ctrl/Cmd to select multiple)</label>
+                        <select id="c-metals" multiple style="height: 80px;">
+                            <option value="Lead" selected>Lead (Pb)</option>
+                            <option value="Cadmium">Cadmium (Cd)</option>
+                            <option value="Mercury">Mercury (Hg)</option>
+                            <option value="Chromium">Chromium (Cr)</option>
+                            <option value="Arsenic">Arsenic (As)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Bioremediation Mechanism</label>
+                        <input type="text" id="c-mech" placeholder="e.g. Extracellular Bio-precipitation" value="Enzymatic Bio-sorption">
+                    </div>
+                </div>
+
+                <button class="btn-action" style="margin-top: 10px; background: linear-gradient(90deg, #10b981, #06b6d4);" onclick="addCustomStrainToSql()">Write to Live Database</button>
+            </div>
+
+            <div class="card">
+                <div class="card-header">📚 Live SQLite Strain Database</div>
+                <div id="knowledge-grid" class="grid-3"></div>
+            </div>
+        </div>
+
+        <!-- TAB 4: ABOUT -->
+        <div id="tab-about" class="hidden">
+            <div class="card">
+                <div class="card-header">ℹ️ About Microbe Flow</div>
+                <div style="line-height: 1.6; color: #cbd5e1; font-size: 0.95rem;">
+                    <div style="background: rgba(56, 189, 248, 0.1); border: 1px solid #38bdf8; border-radius: 12px; padding: 18px; margin-bottom: 20px;">
+                        <h3 style="color: #38bdf8; margin-bottom: 4px;">💡 Platform Concept & Visionary</h3>
+                        <p style="font-size: 1.1rem; font-weight: 700; color: white;">Conceived, Designed & Conceptualized by: <span style="color: #a855f7;">Shreya Varma</span></p>
+                    </div>
+                    <p style="margin-bottom: 12px;">
+                        <strong>Microbe Flow</strong> is designed as a decision-support and rule-based simulation engine. Before conducting physical experiments, researchers and students can quickly evaluate whether a selected bacterial strain performs effectively under given environmental conditions.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="database.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Microbe Flow - Authentication</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-page">
+
+    <div class="auth-container">
+        <div class="brand-logo" style="text-align: center; margin-bottom: 20px;">MICROBE FLOW</div>
+
+        <div class="auth-tabs">
+            <button type="button" id="tab-login-btn" class="auth-tab-btn active" onclick="showAuthMode('login')">Sign In</button>
+            <button type="button" id="tab-reg-btn" class="auth-tab-btn" onclick="showAuthMode('register')">Register</button>
+        </div>
+
+        <!-- LOGIN FORM -->
+        <form id="login-form">
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="l-user" placeholder="Enter username" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="l-pass" placeholder="Enter password" required>
+            </div>
+            <button type="submit" class="btn-action" style="width: 100%; margin-top: 10px;">Authenticate →</button>
+        </form>
+
+        <!-- REGISTER FORM -->
+        <form id="register-form" class="hidden">
+            <div class="form-group">
+                <label>Choose Username (No spaces or #)</label>
+                <input type="text" id="r-user" placeholder="e.g. Harsh" required>
+            </div>
+            <div class="form-group">
+                <label>Choose Any Password</label>
+                <input type="password" id="r-pass" placeholder="Enter custom password" required>
+            </div>
+            <div class="form-group">
+                <label>Assigned Role Profile</label>
+                <select id="r-role">
+                    <option value="student">🎓 Student (Fundamentals & Visuals)</option>
+                    <option value="researcher">🔬 Researcher (Lysis Alerts & Time-Series)</option>
+                    <option value="admin">⚡ Admin (Industrial Oversight)</option>
+                </select>
+            </div>
+            <button type="submit" id="btn-save-register" class="btn-action" style="width: 100%; margin-top: 10px; background: linear-gradient(90deg, #10b981, #06b6d4);">Save to Live SQLite</button>
+        </form>
+
+        <p id="auth-status" class="auth-status-msg"></p>
+    </div>
+
+    <!-- Script loaded synchronously with zero external latency -->
+    <script src="database.js"></script>
+    <script>
+        let dbInst = getDB();
+
+        function showAuthMode(mode) {
+            document.getElementById('auth-status').innerText = '';
+            if (mode === 'login') {
+                document.getElementById('login-form').classList.remove('hidden');
+                document.getElementById('register-form').classList.add('hidden');
+                document.getElementById('tab-login-btn').classList.add('active');
+                document.getElementById('tab-reg-btn').classList.remove('active');
+            } else {
+                document.getElementById('login-form').classList.add('hidden');
+                document.getElementById('register-form').classList.remove('hidden');
+                document.getElementById('tab-login-btn').classList.remove('active');
+                document.getElementById('tab-reg-btn').classList.add('active');
+            }
+        }
+
+        function validateUsername(username) {
+            if (username.includes(' ') || username.includes('#')) {
+                return false;
+            }
+            return username.length > 0;
+        }
+
+        // Login Handler
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const u = document.getElementById('l-user').value.trim();
+            const p = document.getElementById('l-pass').value;
+
+            if (!validateUsername(u)) {
+                showMsg("❌ Username cannot contain spaces or '#' symbols.", true);
+                return;
+            }
+
+            const stmt = dbInst.prepare("SELECT username, role FROM users WHERE username = :u AND password = :p");
+            stmt.bind({ ':u': u, ':p': p });
+
+            if (stmt.step()) {
+                const row = stmt.getAsObject();
+                stmt.free();
+                sessionStorage.setItem('mf_user', row.username);
+                sessionStorage.setItem('mf_role', row.role);
+                window.location.href = 'index.html';
+            } else {
+                stmt.free();
+                showMsg("❌ Incorrect username or password. Please register first.", true);
+            }
+        });
+
+        // Register Handler
+        document.getElementById('register-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const u = document.getElementById('r-user').value.trim();
+            const p = document.getElementById('r-pass').value;
+            const role = document.getElementById('r-role').value;
+
+            if (!validateUsername(u)) {
+                showMsg("❌ Username cannot contain spaces or '#' symbols.", true);
+                return;
+            }
+
+            if (!p || p.trim().length === 0) {
+                showMsg("❌ Please enter a password.", true);
+                return;
+            }
+
+            // Check existing
+            const checkStmt = dbInst.prepare("SELECT id FROM users WHERE username = :u");
+            checkStmt.bind({ ':u': u });
+            const exists = checkStmt.step();
+            checkStmt.free();
+
+            if (exists) {
+                showMsg("❌ Username already taken. Try another.", true);
+                return;
+            }
+
+            let initialProcess = "pH & Biosorption Testing";
+            if (role === 'admin') initialProcess = "Plant Command & Oversight";
+            else if (role === 'researcher') initialProcess = "Bioreactor Kinetics Analysis";
+
+            const insertStmt = dbInst.prepare("INSERT INTO users (username, password, role, assigned_process, status) VALUES (:u, :p, :role, :proc, 'Active')");
+            insertStmt.run({ ':u': u, ':p': p, ':role': role, ':proc': initialProcess });
+            insertStmt.free();
+
+            showMsg("✅ User saved live to SQLite! Redirecting to login...", false);
+            setTimeout(() => {
+                showAuthMode('login');
+                document.getElementById('l-user').value = u;
+                document.getElementById('l-pass').value = '';
+            }, 1000);
+        });
+
+        function showMsg(text, isError) {
+            const el = document.getElementById('auth-status');
+            el.innerText = text;
+            el.style.color = isError ? '#f87171' : '#34d399';
+        }
+    </script>
+</body>
+</html>
